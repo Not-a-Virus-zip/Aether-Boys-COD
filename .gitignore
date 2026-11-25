@@ -4,3 +4,4 @@ __pycache__
 mymealplanner.db
 test.py
 .venv
+test.sql

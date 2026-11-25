@@ -266,6 +266,7 @@ class EventQuery(SelectDB):
                         'SET date = ?, time = ?, mealID = ? '\
                         'WHERE eventID = ?', (date, time, meal_id, event_id))
 
+
 class ShoppingListQuery():
     @staticmethod
     def run_select_owned_ingredients(start_date: str, end_date: str)-> list[tuple]:
@@ -301,3 +302,31 @@ class ShoppingListQuery():
                 (start_date, end_date)
             )
         return rows.fetchall()
+
+
+# Deals with saved shopping lists for archival purposes
+class SavedShoppingListQuery():
+    @staticmethod
+    def run_update(trip_id: int, 
+                   ingredients_bought: dict) -> None:
+        """ingredients_bought = ingredient_id: qty, measure_id"""
+        with get_connection() as con:
+            cur = con.cursor()
+            rows = cur.execute('SELECT ingredientID FROM TripIngredient WHERE tripID = ?', (trip_id,)).fetchall()
+            existing_ing = {r[0] for r in rows}  # This gives a set of unique ing_id
+
+            removed = existing_ing - ingredients_bought.keys()  # Gives us the difference of ids (thanks discrete math)
+
+            # Removes missing ingredients (They were removed by user)
+            if removed is not None:
+                cur.executemany('DELETE FROM TripIngredient WHERE tripID = ? AND ingredientID = ?', [(trip_id, ing_id) for ing_id in removed],)
+
+            # Inserts new and updates old
+            cur.executemany(
+                """
+                INSERT INTO TripIngredient(ingredientID, tripID, qty, measureID) 
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(ingredientID, tripID)
+                DO UPDATE SET qty = excluded.qty, measureID = excluded.measureID""",
+                [(trip_id, ing_id, qty, measure_id) for ing_id, (qty, measure_id) in ingredients_bought.items()]
+            )

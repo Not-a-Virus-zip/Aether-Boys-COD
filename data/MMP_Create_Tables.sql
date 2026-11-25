@@ -81,6 +81,6 @@ CREATE TABLE SavedTrip (
 CREATE TABLE TripIngredient (
     ingredientID INTEGER NOT NULL,
     tripID INTEGER NOT NULL,
-    qty INTEGER NOT NULL,
+    qty REAL NOT NULL,
     measureID INTEGER NOT NULL
 );
