@@ -305,7 +305,17 @@ class ShoppingListQuery():
 
 
 # Deals with saved shopping lists for archival purposes
-class SavedShoppingListQuery():
+class SavedShoppingListQuery(SelectDB):
+    select_query = """
+                   SELECT ingredientID, tripID, qty, measureID
+                   FROM TripIngredient
+                   """
+    accepted_filters = {'trip': 'tripID', 'ingredient': 'ingredient'}
+    accepted_sorts = {'trip': 'tripID', 'ingredient': 'ingredient'}
+
+    delete_table_name = 'TripIngredient'
+    delete_id_name = 'tripID'
+
     @staticmethod
     def run_update(trip_id: int, 
                    ingredients_bought: dict) -> None:
@@ -330,3 +340,4 @@ class SavedShoppingListQuery():
                 DO UPDATE SET qty = excluded.qty, measureID = excluded.measureID""",
                 [(trip_id, ing_id, qty, measure_id) for ing_id, (qty, measure_id) in ingredients_bought.items()]
             )
+    
