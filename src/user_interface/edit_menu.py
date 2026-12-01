@@ -402,29 +402,60 @@ class Text(MenuWidget):
     def get_text(self):
         return self.input_field.get("0.0", tk.END).removesuffix("\n")
 
-
 class QuantityEntry(MenuWidget):
     frame: ttk.Frame
     input_field: ttk.Entry
     error_label: ttk.Label
     input_var: tk.StringVar
+    
+    conversion_selector: ttk.Combobox
+    conversion_button: ttk.Button
 
     _unit_constraint: pint.Unit | None
 
     def __init__(self, container: ttk.Frame, quantity: pint.Quantity, unit_constraint: pint.Unit | None):
         self._unit_constraint = unit_constraint
 
-        self.frame = ttk.Frame(container)
-        self.input_field = ttk.Entry(self.frame, width=30)
+        self.frame = ttk.Frame(container, relief=tk.GROOVE, padding=4)
+        self.input_field = ttk.Entry(self.frame, width=40)
         self.error_label = ttk.Label(self.frame, anchor="w", wraplength=self.input_field.winfo_reqwidth())
-
-        self.input_field.grid(row=0, column=0, sticky="nw")
-        self.error_label.grid(row=1, column=0, sticky="nwe")
+        values = (
+            tuple(map(str, unit_constraint.compatible_units()))
+            if unit_constraint is not None else
+            ()
+        )
+        self.conversion_button = ttk.Button(self.frame, text="Convert to", command=self._do_conversion)
+        self.conversion_selector = ttk.Combobox(self.frame, values=values)
+        self.conversion_var = tk.StringVar(self.conversion_selector)
+        self.conversion_selector.config(textvariable=self.conversion_var)
+        self.conversion_var.trace_add("write", self._on_text_update)
+        self.conversion_button.grid(row=2, column=0, sticky="w")
+        self.conversion_selector.grid(row=2, column=1, sticky="we")
+        self.input_field.grid(row=0, column=0, columnspan=2, sticky="nw")
+        self.error_label.grid(row=1, column=0, columnspan=2, sticky="nwe")
         
         self.input_var = tk.StringVar(self.input_field)
         self.input_field.config(textvariable=self.input_var)
         self.input_var.trace_add("write", self._on_text_update)
         self.input_field.insert(tk.END, ui.fmt_qty(quantity))
+
+    def _attempt_conversion(self) -> pint.Quantity[Any] | None:
+        unit_str = self.conversion_selector.get()
+        try:
+            unit = units.unit_reg.parse_units(unit_str)
+            qty = self.get_quantity()
+            if qty.u != unit:
+                return qty.to(unit)
+        except Exception:
+            pass
+        return None
+
+    def _do_conversion(self):
+        new_qty = self._attempt_conversion()
+        if new_qty is not None:
+            self.input_var.set(ui.fmt_qty(new_qty))
+            self._on_text_update()
+
 
     def set_unit_constraint(self, new_unit_constraint: pint.Unit | None):
         self._unit_constraint = new_unit_constraint
@@ -459,9 +490,17 @@ class QuantityEntry(MenuWidget):
 
     def _on_text_update(self, *_):
         try:
-            self.error_label.config(text=f"= {ui.fmt_qty(self.get_quantity())}")
+            quantity = self.get_quantity()
+            self.error_label.config(text=f"(Interpreted as {ui.fmt_qty(quantity)})")
         except Exception as err:
             self.error_label.config(text=str(err))
+            self.conversion_button.state(("disabled",))
+            return
+
+        if self._attempt_conversion() is None:
+            self.conversion_button.state(("disabled",))
+        else:
+            self.conversion_button.state(("!disabled",))
 
 class FixedOptions(MenuWidget):
     input_field: ttk.Combobox
