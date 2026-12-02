@@ -6,12 +6,14 @@ from . import existing
 
 unit_reg: pint.UnitRegistry = pint.UnitRegistry()
 
+# NOTE: quantity must be positive, we don't support -3 apples here.
 def interpret_quantity(quantity_expression: str, unit_constraint: pint.Unit | None = None) -> pint.Quantity:
     quantity_expression = quantity_expression.strip()
-    if quantity_expression:
-        quantity = unit_reg.parse_expression(quantity_expression)
-        if unit_constraint is None:
-            return quantity
+    if not quantity_expression:
+        raise ValueError("no quantity provided")
+    quantity = unit_reg.parse_expression(quantity_expression)
+
+    if unit_constraint is not None:
         base_unit = quantity.units
         if (unit_constraint != quantity.units and quantity.unitless):
             # try to multiply by the unit constraint
@@ -21,10 +23,11 @@ def interpret_quantity(quantity_expression: str, unit_constraint: pint.Unit | No
                 pass
         if not quantity.is_compatible_with(unit_constraint):
             raise ValueError(f"Incompatible units: {base_unit} and {unit_constraint}")
-        return quantity
-    else:
-        raise ValueError("expected quantity expression, found empty string")
     
+    if quantity.m < 0:
+        raise ValueError("quantity cannot be negative")
+    return quantity
+
 
 def get_units(unit_name: str) -> pint.Unit:
     try:

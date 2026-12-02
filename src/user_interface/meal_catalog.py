@@ -375,7 +375,11 @@ class IngrCurrentPanel:
         except Exception as e:
             set_mode_error(str(e))
             return
-        
+
+        if new_qty.m == 0:
+            set_mode_delete()
+            return
+
         # if user hasn't changed the quantity or the units for that quantity, the button should be disabled
         if new_qty == curr_qty and new_qty.units == curr_qty.units:
             set_mode_no_change()

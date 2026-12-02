@@ -403,6 +403,8 @@ class Text(MenuWidget):
         return self.input_field.get("0.0", tk.END).removesuffix("\n")
 
 class QuantityEntry(MenuWidget):
+    """Currently requires positive values"""
+
     frame: ttk.Frame
     input_field: ttk.Entry
     error_label: ttk.Label
