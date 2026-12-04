@@ -13,7 +13,7 @@ SQL_FILES = (
     'MMP_Create_Tables.sql',
     'MMP_Insert_MeasureType.sql',
     'MMP_Insert_Test_Data.sql',
-    'MMP_Insert_Event_Data.sql'
+    'MMP_Insert_Event_Data.sql',
 )
 sys.path.insert(0, str(BASE_DIR))
 from src.database.database_tools import get_connection

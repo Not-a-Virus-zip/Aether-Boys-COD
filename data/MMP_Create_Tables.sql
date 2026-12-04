@@ -74,13 +74,20 @@ CREATE INDEX idx_event_date_time ON Event(date, time);  -- Sorted copy of date v
 
 CREATE TABLE SavedTrip (
     tripID INTEGER PRIMARY KEY,
-    start_date TEXT NOT NULL,
-    end_date TEXT NOT NULL
+    dateShopped TEXT NOT NULL,
+    startDate TEXT NOT NULL,  --Start of shopping range
+    endDate TEXT NOT NULL,  --End of shopping range
+    isCompleted INTEGER NOT NULL DEFAULT 0 CHECK (isCompleted in (0,1))  -- Stored in boolean 
 );
 
 CREATE TABLE TripIngredient (
     ingredientID INTEGER NOT NULL,
     tripID INTEGER NOT NULL,
     qty REAL NOT NULL,
-    measureID INTEGER NOT NULL
+    measureID INTEGER NOT NULL,
+    PRIMARY KEY(ingredientID, tripID),
+    FOREIGN KEY(tripID) REFERENCES SavedTrip(tripID)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    FOREIGN KEY(ingredientID) REFERENCES Ingredient(ingredientID)
+        ON UPDATE CASCADE ON DELETE CASCADE
 );

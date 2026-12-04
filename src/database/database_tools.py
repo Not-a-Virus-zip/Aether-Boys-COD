@@ -33,6 +33,7 @@ class SelectDB:
     select_query: ClassVar[str]
     accepted_filters: ClassVar[dict[str, str]]
     accepted_sorts: ClassVar[dict[str, str]]
+    group_by_value: ClassVar[str]
     
     delete_table_name = ClassVar[str]
     delete_id_name = ClassVar[str]
@@ -46,6 +47,7 @@ class SelectDB:
             asc: bool = True,
             exact: bool = False,
             between: bool = False,
+            group_by: bool = False,
     ) -> list[tuple]:
         editable_query = cls.select_query
         if filter_column is not None and filter_value is not None:  # Only activates if a filter column/value is added
@@ -71,6 +73,8 @@ class SelectDB:
         else:
             raise ValueError(f'Only one filter was given. Please make sure both are present')
         # Start query not filtered
+        if group_by:
+            editable_query += f'GROUP BY {cls.group_by_value} '
         editable_query += cls._get_order(order, asc)
         with get_connection() as con:
             cur = con.cursor()
