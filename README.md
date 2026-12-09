@@ -25,10 +25,12 @@ The frontend contains all the code for constructing the application's user inter
     * `edit_menu.py`
     * `treeview_tools.py`
 
-The `EditMenu` system, found in `edit_menu.py` is of particular note, since every tab features at least one pop-up interface constructed using it. An EditMenu allows for the easy construction of visually coherent pop-up menus with minimal amounts of boilerplate code.
+The EditMenu system, found in `edit_menu.py` is of particular note, since every tab features at least one pop-up interface constructed using it. An EditMenu allows for the easy construction of visually coherent pop-up menus with minimal amounts of boilerplate code.
 
 ### The Backend
 The backend acts as a bridge between the database and the frontend. For each tab in the UI, the backend has a corresponding file implementing the behaviors of that tab's interface.
+
+Take note of the DataUpdate system, found in `src/update_flags.py`. Whenever the backend modifies the database, it sends an update to the frontend to refresh any user interface elements which reference the modified data.
 
 ### The Database
 The database contains two files. `database_logic.py` contains the interface that the backend uses to talk to the database, and `database_tools.py` contains implementation details used by the interface.
