@@ -11,24 +11,25 @@ To run the program, run `MealPlanner.py` using the virtual environment created b
 ## Architecture
 The Meal Planner is constructed from three components.
 
-* The Frontend
-    The frontend contains all the code for constructing the application's user interface. The frontend code contains one primary file and several secondary files, including one for each tab of the interface and a few files containing shared functionality.
-    * Primary File
-      * `user_interface_impl.py`
-    * Tab Implementations
-      * `calendar.py`
-      * `shopping_list_generator.py`
-      * `virtual_pantry.py`
-      * `ingredients_list.py`
-      * `meal_catalog.py`
-    * Shared Functionality
-        * `edit_menu.py`
-      * `treeview_tools.py`
-* The Backend
-    The backend acts as a bridge between the database and the frontend. For each tab in the UI, the backend has a corresponding file implementing the behaviors of that tab's interface.
-* The Database
-    The database contains two files. `database_logic.py` contains the interface that the backend uses to talk to the database, and `database_tools.py` contains implementation details used by the interface.
+### The Frontend
+The frontend contains all the code for constructing the application's user interface. The frontend code contains one primary file and several secondary files, including one for each tab of the interface and a few files containing shared functionality.
+* Primary File
+    * `user_interface_impl.py`
+* Tab Implementations
+    * `calendar.py`
+    * `shopping_list_generator.py`
+    * `virtual_pantry.py`
+    * `ingredients_list.py`
+    * `meal_catalog.py`
+* Shared Functionality
+    * `edit_menu.py`
+    * `treeview_tools.py`
 
+### The Backend
+The backend acts as a bridge between the database and the frontend. For each tab in the UI, the backend has a corresponding file implementing the behaviors of that tab's interface.
 
+### The Database
+The database contains two files. `database_logic.py` contains the interface that the backend uses to talk to the database, and `database_tools.py` contains implementation details used by the interface.
 
 ## Technologies
+The Meal Planner UI is implemented with Tkinter. Data is stored in an SQLite database according to the schemas found in `data/MMP_Create_Tables.sql`.
