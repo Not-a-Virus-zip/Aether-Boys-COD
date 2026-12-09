@@ -1,4 +1,5 @@
 # Meal Planner
+MyMealPlanner is a local Python based desktop application designed to solve the everyday hassle of meal planning and grocery shopping. The software allows users to build a catalog of meals, schedule them on a calendar, and maintain a “virtual pantry” of owned ingredients.
 
 ## Installation Instructions
 To set up the development environment, run the setup shell script for your environment.
