@@ -428,6 +428,7 @@ class QuantityEntry(MenuWidget):
         )
         self.conversion_button = ttk.Button(self.frame, text="Convert to", command=self._do_conversion)
         self.conversion_selector = ttk.Combobox(self.frame, values=values)
+        self.conversion_selector.bind("<Return>", lambda _: self._do_conversion())
         self.conversion_var = tk.StringVar(self.conversion_selector)
         self.conversion_selector.config(textvariable=self.conversion_var)
         self.conversion_var.trace_add("write", self._on_text_update)

@@ -8,12 +8,15 @@ from . import (
     ingredient_list as il,
     virtual_pantry as vp,
     units as u,
+    backend_tools as bt,
 )
 from ..database.database_logic import (
     ShoppingListQuery as shop_query,
+    DetailedShopHistoryQuery as dshop_history,
 )
 from ..user_interface import user_interface_impl as ui
 from ..update_flags import DataUpdate
+from ..database.database_tools import load_measure_ids
 
 @dataclass(frozen=True)
 class ShoppingList:
@@ -35,7 +38,6 @@ class ShoppingListGenerator:
         self.app = app
         self.virtual_pantry = virtual_pantry
         self.current_trip = None
-        self.i = 0
 
     def get_current_shopping_trip(self) -> CurrentShoppingTrip | None:
         """If there is an active shopping trip, return it, otherwise return None"""
@@ -43,20 +45,32 @@ class ShoppingListGenerator:
 
     def cancel_shopping_trip(self, trip: CurrentShoppingTrip):
         """Cancel the given shopping trip. `trip` should be the current shopping trip"""
+        dshop_history.run_delete(trip.id)  # Removes the trip from history, since canceled
         if self.current_trip is None or self.current_trip.id != trip.id:
             raise Exception("trip != current trip")
+        self.current_trip = None
 
     def start_shopping_trip(self, shopping_list: ShoppingList) -> CurrentShoppingTrip:
         """Set `shopping_list` as the current shopping list. (raise error if one already exists)"""
         assert self.current_trip is None
-        self.current_trip = CurrentShoppingTrip(shopping_list.ingredients_needed, shopping_list.date_range, self.i)
-        self.i += 1
+        current_id = dshop_history.run_start_trip(date.today().isoformat(), shopping_list.date_range[0].isoformat(), shopping_list.date_range[1].isoformat())
+        self.current_trip = CurrentShoppingTrip(shopping_list.ingredients_needed, shopping_list.date_range, current_id)
         return self.current_trip
 
     def complete_shopping_trip(self, shopping_list: ShoppingTripResults):
         """Deposit the items purchased on a shopping trip into the virtual pantry and clear the current shopping list"""
-        # TODO: Implement the `add_purchased_ingredients` method in the virtual pantry
+        assert self.current_trip is not None
+        measure_ids = load_measure_ids()
+
+        # Adds to VP
         self.virtual_pantry.add_purchased_ingredients(shopping_list.ingredients_actually_purchased)
+
+        # Adds to history
+        new_ingredients = {ingredient[0].id: (ingredient[1].magnitude, bt.pint_to_measure_ids(measure_ids, ingredient[1])) 
+                           for ingredient in shopping_list.ingredients_actually_purchased}
+        dshop_history.run_update(self.current_trip.id, new_ingredients)
+        # Marks trip as complete
+        dshop_history.run_mark_complete(self.current_trip.id)
 
         # clear the current shopping trip
         self.current_trip = None

@@ -305,21 +305,47 @@ class ShoppingListQuery():
 
 
 # Deals with saved shopping lists for archival purposes
-class SavedShoppingListQuery(SelectDB):
+class DetailedShopHistoryQuery(SelectDB):
     select_query = """
-                   SELECT ingredientID, tripID, qty, measureID
-                   FROM TripIngredient
+                   SELECT ti.ingredientID, 
+                       i.name,
+                       i.tag,
+                       ti.tripID, 
+                       ti.qty, 
+                       ti.measureID,
+                       mt.name AS unit
+                   FROM TripIngredient as ti
+                   JOIN Ingredient as i ON i.ingredientID = ti.ingredientID
+                   JOIN MeasureType as mt ON ti.measureID = mt.measureID
                    """
-    accepted_filters = {'trip': 'tripID', 'ingredient': 'ingredient'}
-    accepted_sorts = {'trip': 'tripID', 'ingredient': 'ingredient'}
+    accepted_filters = {'trip': 'ti.tripID', 'ingredient': 'i.ingredientID'}
+    accepted_sorts = {'trip': 'ti.tripID', 'ingredient': 'i.ingredientID'}
 
-    delete_table_name = 'TripIngredient'
+    delete_table_name = 'SavedTrip'
     delete_id_name = 'tripID'
+
+    @staticmethod
+    def run_start_trip(current_date: str,
+                   start_date: str,
+                   end_date: str,
+                   ) -> int:
+        """Returns the trip ID associated with the new event"""
+        with get_connection() as con:
+            cur = con.cursor()
+            cur.execute("""
+                        INSERT INTO SavedTrip(dateShopped, startDate, endDate)
+                        VALUES (?, ?, ?)
+                        """, 
+                        (current_date, start_date, end_date))
+        trip_id = cur.lastrowid
+        if trip_id is None:
+            raise ValueError('Data not inserted properly, could not return a proper trip_id')
+        return trip_id
 
     @staticmethod
     def run_update(trip_id: int, 
                    ingredients_bought: dict) -> None:
-        """ingredients_bought = ingredient_id: qty, measure_id"""
+        """ingredients_bought = ingredient_id: (qty, measure_id)"""
         with get_connection() as con:
             cur = con.cursor()
             rows = cur.execute('SELECT ingredientID FROM TripIngredient WHERE tripID = ?', (trip_id,)).fetchall()
@@ -338,6 +364,27 @@ class SavedShoppingListQuery(SelectDB):
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT(ingredientID, tripID)
                 DO UPDATE SET qty = excluded.qty, measureID = excluded.measureID""",
-                [(trip_id, ing_id, qty, measure_id) for ing_id, (qty, measure_id) in ingredients_bought.items()]
+                [(ing_id, trip_id, qty, measure_id) for ing_id, (qty, measure_id) in ingredients_bought.items()]
             )
+
+    @staticmethod
+    def run_mark_complete(trip_id: int) -> None:
+        with get_connection() as con:
+            cur = con.cursor()
+            cur.execute("""
+                        UPDATE SavedTrip
+                        SET isCompleted = 1
+                        WHERE tripID = ?
+                        """, (trip_id,))
+
+class SimpleShopHistoryQuery(SelectDB):
+    select_query = """
+                   SELECT st.tripID, st.dateShopped, st.startDate, st.endDate, COUNT(ti.ingredientID)
+                   FROM SavedTrip as st
+                   LEFT JOIN TripIngredient as ti
+                       WHERE st.tripID = ti.tripID
+                   """
+    accepted_filters = {'date': 'st.dateShopped'}
+    accepted_sorts = {'date': 'st.dateShopped', 'range': 'st.startDate'}
+    group_by_value = 'st.tripID'
     
