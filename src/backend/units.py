@@ -52,10 +52,9 @@ class MeasureType:
         existing.type_check_self(self)
 
 
-class MeasureTypeList:
-    def load_measure_type_list(self):
-        """Search for existing ingredient tags"""
-        mt_list = []
-        for measure in mtq.run_select():
-            mt_list.append(MeasureType(measure[0], measure[1]))
-        return mt_list
+class MeasureTypeTools:
+    def get_dimension(self, measure_name: str) -> tuple[MeasureType,...]:
+        return tuple(
+            MeasureType(mt_id, mt_name) for mt_name, mt_id 
+            in mtq.get_dimension(measure_name)
+        )

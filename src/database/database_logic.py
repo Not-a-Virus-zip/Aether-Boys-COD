@@ -150,6 +150,22 @@ class MeasureTypeQuery(SelectDB):
     accepted_filters = {'name': 'name','id': 'measureID'}
     accepted_sorts = {'name': 'name', 'date': 'measureID'}
 
+    @staticmethod
+    def get_dimension(name: str):
+        with get_connection() as con:
+            cur = con.cursor()
+            row = cur.execute("""
+                        WITH mes_tp AS (
+                            SELECT mt.dimension
+                            FROM MeasureType as mt
+                            WHERE ? = mt.name
+                        )
+                        SELECT mt.name, mt.measureID
+                        FROM MeasureType as mt 
+                        WHERE dimension = (SELECT dimension FROM mes_tp)
+                        """, (name,))
+            return row.fetchall()
+
 class SimpleMealQuery(SelectDB):
 
     select_query = 'SELECT mealID, name, tag, description ' \

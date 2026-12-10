@@ -15,7 +15,8 @@ DROP TABLE IF EXISTS MeasureType;
 CREATE TABLE MeasureType(
     measureID integer primary key,
     name TEXT NOT NULL UNIQUE,
-    abbreviation TEXT NOT NULL
+    abbreviation TEXT NOT NULL,
+    dimension TEXT NOT NULL CHECK (dimension in ('volume', 'weight', 'count'))
 );
 
 CREATE TABLE Ingredient(
