@@ -21,6 +21,7 @@ def interpret_quantity(quantity_expression: str, unit_constraint: pint.Unit | No
                 quantity *= unit_constraint
             except pint.PintError:
                 pass
+        # TODO: Validate against list of supported units
         if not quantity.is_compatible_with(unit_constraint):
             raise ValueError(f"Incompatible units: {base_unit} and {unit_constraint}")
     
