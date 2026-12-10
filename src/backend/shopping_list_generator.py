@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 import pint
 
@@ -37,7 +37,7 @@ class ShoppingListGenerator:
     def __init__(self, app: ui.Application, virtual_pantry: vp.VirtualPantry) -> None:
         self.app = app
         self.virtual_pantry = virtual_pantry
-        self.current_trip = None
+        self.current_trip = None # TODO: get current trip
 
     def get_current_shopping_trip(self) -> CurrentShoppingTrip | None:
         """If there is an active shopping trip, return it, otherwise return None"""
