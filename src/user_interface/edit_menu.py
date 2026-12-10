@@ -463,6 +463,8 @@ class QuantityEntry(MenuWidget):
     def set_unit_constraint(self, new_unit_constraint: pint.Unit | None):
         self._unit_constraint = new_unit_constraint
 
+        # TODO: Update the list of convertable to units
+
         # refresh error display based on new unit_constraint
         self._on_text_update()
     

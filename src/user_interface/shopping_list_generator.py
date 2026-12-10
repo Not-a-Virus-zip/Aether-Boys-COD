@@ -71,7 +71,7 @@ class ShoppingListGeneratorUI:
         if self.current is not None:
             if update in self.current.receive_updates_for:
                 self.current.handle_update(update)
-        match self.current:
+        match self.current: # TODO: Figure out what this is
             case None:
                 pass
             case CreateNewListUI():
