@@ -39,8 +39,11 @@ class ShoppingListGeneratorUI:
         self.trip_display = ShowCurrentListUI(self.frame, self)
 
         self.current: UIMode | None = None
-        backend.generator.get_current_shopping_trip()
-        self._swap_in_ui(self.generator)
+        current_trip = backend.generator.get_current_shopping_trip()
+        if current_trip is None:
+            self._swap_in_ui(self.generator)
+        else:
+            self.recall_shopping_trip(current_trip)
 
     def _swap_in_ui(self, mode: UIMode):
         if self.current is not None:
@@ -52,10 +55,13 @@ class ShoppingListGeneratorUI:
         self.backend.generator.cancel_shopping_trip(trip)
         self._swap_in_ui(self.generator)
 
-    def start_shopping_trip(self, shopping_list: ShoppingList):
-        trip = self.backend.generator.start_shopping_trip(shopping_list)
+    def recall_shopping_trip(self, trip: CurrentShoppingTrip):
         self.trip_display.set_current_trip(trip)
         self._swap_in_ui(self.trip_display)
+
+    def start_shopping_trip(self, shopping_list: ShoppingList):
+        trip = self.backend.generator.start_shopping_trip(shopping_list)
+        self.recall_shopping_trip(trip)
 
     def finish_shopping_trip(self, trip: ShoppingTripResults):
         self.backend.generator.complete_shopping_trip(trip)
