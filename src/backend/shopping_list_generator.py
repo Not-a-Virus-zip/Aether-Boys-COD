@@ -75,6 +75,9 @@ class ShoppingListGenerator:
         # clear the current shopping trip
         self.current_trip = None
 
+        # Notify the user interface that the virtual pantry has changed
+        self.app.handle_update(DataUpdate.VirtualPantry)
+
 
     def get_needed_ingredients(self, start_date: date, end_date: date) -> ShoppingList:
         """Gets a list of ingredients in range of dates"""
@@ -83,12 +86,31 @@ class ShoppingListGenerator:
             for ing_id, name, qty, measure_id, measure_name
             in shop_query.run_select_needed_ingredients(start_date.isoformat(), end_date.isoformat())
         )
-        ingredient_dict: dict[il.ExistingIngredient, pint.Quantity] = {}
+        id_to_ingredient: dict[int, il.ExistingIngredient] = {}
+        id_to_qty: dict[int, pint.Quantity] = {}
         for ingr, qty in needed:
+            id_to_ingredient[ingr.id] = ingr
             qty = qty * ingr.measurement_type.pint_unit
-            if ingr in ingredient_dict:
-                ingredient_dict[ingr] += qty
+            if ingr.id in id_to_qty:
+                id_to_qty[ingr.id] += qty
             else:
-                ingredient_dict[ingr] = qty
-        
-        return ShoppingList(tuple(ingredient_dict.items()), (start_date, end_date))
+                id_to_qty[ingr.id] = qty
+
+        # subtract virtual pantry ingredients from our shopping list
+        for ingr, qty in self.virtual_pantry.load_virtual_pantry_contents():
+
+            # do we need this ingredient
+            required_qty = id_to_qty.get(ingr.id)
+            if required_qty is not None:
+                
+                actual_required_qty = required_qty - qty
+                if actual_required_qty.magnitude > 0:
+                    id_to_qty[ingr.id] = actual_required_qty
+                else:
+                    del id_to_qty[ingr.id]
+
+        final_ingredient_list = tuple(
+            (id_to_ingredient[ing_id], qty)
+            for ing_id, qty in id_to_qty.items()
+        )
+        return ShoppingList(final_ingredient_list, (start_date, end_date))
