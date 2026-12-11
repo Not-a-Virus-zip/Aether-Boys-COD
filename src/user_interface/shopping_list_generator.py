@@ -68,16 +68,9 @@ class ShoppingListGeneratorUI:
         self._swap_in_ui(self.generator)
 
     def handle_update(self, update: DataUpdate):
-        if self.current is not None:
-            if update in self.current.receive_updates_for:
-                self.current.handle_update(update)
-        match self.current: # TODO: Figure out what this is
-            case None:
-                pass
-            case CreateNewListUI():
-                pass
-            case ShowCurrentListUI():
-                pass
+        for ui in self.generator, self.trip_display:
+            if update & ui.receive_updates_for:
+                ui.handle_update(update)
 
 class CreateNewListUI:
     receive_updates_for: DataUpdate = DataUpdate.VirtualPantry | DataUpdate.Ingredients | DataUpdate.Calendar
