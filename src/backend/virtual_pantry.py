@@ -13,6 +13,9 @@ from ..database import (
 )
 from ..user_interface import user_interface_impl as ui
 from ..update_flags import DataUpdate
+from ..errors import (
+    DuplicateKeyError
+)
 
 
 def into_measure_type_id(unit) -> int:
@@ -51,7 +54,10 @@ class VirtualPantry:
 
     def add_vpantry_entry(self, updated_ingr: il.ExistingIngredient, new_quant: pint.Quantity):
         """Update the ingredient quantity stored in the virtual pantry, replacing the previous quantity (if one existed)"""
-        db.VirtualPantryQuery.run_insert(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
+        try:
+            db.VirtualPantryQuery.run_insert(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
+        except DuplicateKeyError as e:
+            raise DuplicateKeyError from e
         self.broadcast_changes_to_ui()
 
     def load_virtual_pantry_contents(self) -> list[tuple[il.ExistingIngredient, pint.Quantity]]:

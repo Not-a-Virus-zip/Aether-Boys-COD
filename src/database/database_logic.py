@@ -2,7 +2,10 @@
 import sqlite3 as sql
 
 from .database_tools import SelectDB, get_connection
-from ..errors import QueryInvalidFK
+from ..errors import (
+    QueryInvalidFK,
+    DuplicateKeyError,
+)
 
 
 type Name = str
@@ -94,7 +97,7 @@ class VirtualPantryQuery(SelectDB):
                 cur.execute("INSERT INTO VirtualPantry (ingredientID, qtyHave, measureID) VALUES (?, ?, ?)", 
                             (ingredient_id, qty_owned, measure_id,))
         except sql.IntegrityError as e:
-            print(f'{e} The Ingredient was ID#: {ingredient_id!r}!')
+            raise DuplicateKeyError from e
 
 
     # Updates an existing entry
