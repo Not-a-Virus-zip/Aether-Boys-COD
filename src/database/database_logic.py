@@ -396,6 +396,22 @@ class DetailedShopHistoryQuery(SelectDB):
                         WHERE tripID = ?
                         """, (trip_id,))
 
+    @staticmethod
+    def run_get_unfinished_trip():
+        """Gets a trip if still incomplete"""
+        with get_connection() as con:
+            cur = con.cursor()
+            row = cur.execute("""
+                                SELECT * FROM SavedTrip
+                                ORDER BY tripID DESC
+                                LIMIT 1
+                                """)
+            data = row.fetchone()
+            if data is not None and data[4] == 0:
+                return data
+            else:
+                return None
+
 class SimpleShopHistoryQuery(SelectDB):
     select_query = """
                    SELECT st.tripID, st.dateShopped, st.startDate, st.endDate, COUNT(ti.ingredientID)

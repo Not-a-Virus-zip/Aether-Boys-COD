@@ -37,10 +37,16 @@ class ShoppingListGenerator:
     def __init__(self, app: ui.Application, virtual_pantry: vp.VirtualPantry) -> None:
         self.app = app
         self.virtual_pantry = virtual_pantry
-        self.current_trip = None # TODO: get current trip
+        self.current_trip = None # self.get_current_shopping_trip()???????????????????????????????????????????????????????????????????????????????????
+        
+
 
     def get_current_shopping_trip(self) -> CurrentShoppingTrip | None:
         """If there is an active shopping trip, return it, otherwise return None"""
+        old_trip = dshop_history.run_get_unfinished_trip()  # Checks if there is an unfinished trip
+        if old_trip is not None:
+            current_cart = self.get_needed_ingredients(date.fromisoformat(old_trip[2]), date.fromisoformat(old_trip[3]))
+            self.current_trip = CurrentShoppingTrip(current_cart.ingredients_needed, current_cart.date_range, old_trip[0])
         return self.current_trip
 
     def cancel_shopping_trip(self, trip: CurrentShoppingTrip):
