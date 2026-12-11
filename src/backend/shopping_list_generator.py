@@ -22,6 +22,7 @@ from ..database.database_tools import load_measure_ids
 class ShoppingList:
     # note: the "..." syntax is how you say that a tuple has any number of values of one specific type
     ingredients_needed: tuple[tuple[il.ExistingIngredient, pint.Quantity], ...]
+    meal_count: int
     date_range: tuple[date, date]
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class ShoppingListGenerator:
         old_trip = dshop_history.run_get_unfinished_trip()  # Checks if there is an unfinished trip
         if old_trip is not None:
             current_cart = self.get_needed_ingredients(date.fromisoformat(old_trip[2]), date.fromisoformat(old_trip[3]))
-            self.current_trip = CurrentShoppingTrip(current_cart.ingredients_needed, current_cart.date_range, old_trip[0])
+            self.current_trip = CurrentShoppingTrip(current_cart.ingredients_needed, current_cart.meal_count, current_cart.date_range, old_trip[0])
         return self.current_trip
 
     def cancel_shopping_trip(self, trip: CurrentShoppingTrip):
@@ -60,7 +61,7 @@ class ShoppingListGenerator:
         """Set `shopping_list` as the current shopping list. (raise error if one already exists)"""
         assert self.current_trip is None
         current_id = dshop_history.run_start_trip(date.today().isoformat(), shopping_list.date_range[0].isoformat(), shopping_list.date_range[1].isoformat())
-        self.current_trip = CurrentShoppingTrip(shopping_list.ingredients_needed, shopping_list.date_range, current_id)
+        self.current_trip = CurrentShoppingTrip(shopping_list.ingredients_needed, shopping_list.meal_count, shopping_list.date_range, current_id)
         return self.current_trip
 
     def complete_shopping_trip(self, shopping_list: ShoppingTripResults):
@@ -88,13 +89,15 @@ class ShoppingListGenerator:
     def get_needed_ingredients(self, start_date: date, end_date: date) -> ShoppingList:
         """Gets a list of ingredients in range of dates"""
         needed = (
-            (il.ExistingIngredient(name, '', u.MeasureType(measure_id, measure_name), ing_id), qty) 
-            for ing_id, name, qty, measure_id, measure_name
+            (il.ExistingIngredient(name, '', u.MeasureType(measure_id, measure_name), ing_id), qty, meal_id) 
+            for meal_id, ing_id, name, qty, measure_id, measure_name
             in shop_query.run_select_needed_ingredients(start_date.isoformat(), end_date.isoformat())
         )
         id_to_ingredient: dict[int, il.ExistingIngredient] = {}
         id_to_qty: dict[int, pint.Quantity] = {}
-        for ingr, qty in needed:
+        meals = set()
+        for ingr, qty, meal_id in needed:
+            meals.add(int(meal_id))
             id_to_ingredient[ingr.id] = ingr
             qty = qty * ingr.measurement_type.pint_unit
             if ingr.id in id_to_qty:
@@ -119,4 +122,4 @@ class ShoppingListGenerator:
             (id_to_ingredient[ing_id], qty)
             for ing_id, qty in id_to_qty.items()
         )
-        return ShoppingList(final_ingredient_list, (start_date, end_date))
+        return ShoppingList(final_ingredient_list, len(meals), (start_date, end_date))

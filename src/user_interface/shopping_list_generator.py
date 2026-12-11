@@ -76,6 +76,7 @@ class CreateNewListUI:
     receive_updates_for: DataUpdate = DataUpdate.VirtualPantry | DataUpdate.Ingredients | DataUpdate.Calendar
 
     def __init__(self, frame: ttk.Frame, main_ui: ShoppingListGeneratorUI):
+        self.empty_msg = ""
         self.frame = ttk.Frame(frame)
         self.main_ui = main_ui
 
@@ -141,7 +142,15 @@ class CreateNewListUI:
         self.current_date_span = span
         self.shopping_list = self.main_ui.backend.generator.get_needed_ingredients(*span)
         self.ingr_list = list(self.shopping_list.ingredients_needed)
+        if self.shopping_list.meal_count == 0:
+            self.empty_msg = "... No Meals found ..."
+        else:
+            self.empty_msg = "... No Ingredients needed ..."
         self.editing_index = None
+        if self.ingr_list:
+            self.go_shopping_button.state(("!disabled",))
+        else:
+            self.go_shopping_button.state(("disabled",))
         self.auto_sorter.refresh()
     
     def _autosorter_command(self, query: str, column: str, asc: bool):
@@ -165,7 +174,9 @@ class CreateNewListUI:
         if selected_ingr is not None:
             self.editing_index = self.ingr_list.index(selected_ingr)
             tv.selection_set(self.editing_index)
-        self.display_len = len(self.ingr_list)
+        if not self.ingr_list:
+            tv.insert("", "end", id=0, text="", values=[self.empty_msg])
+        self.display_len = max(1, len(self.ingr_list))
 
 class ShowCurrentListUI:
     receive_updates_for: DataUpdate = DataUpdate.Ingredients
