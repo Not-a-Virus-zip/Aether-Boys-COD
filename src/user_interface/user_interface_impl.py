@@ -23,6 +23,7 @@ from ..backend import (
     meal_catalog as mc_backend,
     event as ev_backend,
     shopping_list_generator as sl_backend,
+    units,
 )
 from ..update_flags import DataUpdate
 
@@ -46,6 +47,7 @@ class Backend:
     meals: mc_backend.MealCatalog
     event: ev_backend.EventManager
     generator: sl_backend.ShoppingListGenerator
+    measure_types: units.MeasureTypeBackend
 
 class Application:
     """The class that runs the application and handles any setup for the backend and database."""
@@ -58,12 +60,14 @@ class Application:
         self.root.wm_title("Meal Planner")
         self.root.geometry("750x600")
         pantry = vp_backend.VirtualPantry(self)
+        measure_backend = units.MeasureTypeBackend()
         self.backend = Backend(
             il_backend.IngredientList(self),
             pantry,
             mc_backend.MealCatalog(self),
             ev_backend.EventManager(self),
             sl_backend.ShoppingListGenerator(self, pantry),
+            measure_backend,
         )
         self.interface = UserInterface(self.root, self.backend)
 

@@ -15,7 +15,10 @@ import enum
 import pint
 
 from . import user_interface_impl as ui
-from ..backend import units
+from ..backend import (
+    units,
+    virtual_pantry,
+)
 
 class OpenEditors[EditorType: EditMenu]:
     active: dict[int, EditorType]
@@ -413,21 +416,19 @@ class QuantityEntry(MenuWidget):
     conversion_selector: ttk.Combobox
     conversion_button: ttk.Button
 
+
     _unit_constraint: pint.Unit | None
 
-    def __init__(self, container: ttk.Frame, quantity: pint.Quantity, unit_constraint: pint.Unit | None):
-        self._unit_constraint = unit_constraint
+    def __init__(self, container: ttk.Frame, quantity: pint.Quantity, unit_constraint: pint.Unit | None, mt_backend: units.MeasureTypeBackend):
+        self.mt_backend = mt_backend
+        
 
         self.frame = ttk.Frame(container, relief=tk.GROOVE, padding=4)
         self.input_field = ttk.Entry(self.frame, width=40)
         self.error_label = ttk.Label(self.frame, anchor="w", wraplength=self.input_field.winfo_reqwidth())
-        values = (
-            tuple(map(str, unit_constraint.compatible_units()))
-            if unit_constraint is not None else
-            ()
-        )
+
         self.conversion_button = ttk.Button(self.frame, text="Convert to", command=self._do_conversion)
-        self.conversion_selector = ttk.Combobox(self.frame, values=values)
+        self.conversion_selector = ttk.Combobox(self.frame)
         self.conversion_selector.bind("<Return>", lambda _: self._do_conversion())
         self.conversion_var = tk.StringVar(self.conversion_selector)
         self.conversion_selector.config(textvariable=self.conversion_var)
@@ -442,10 +443,19 @@ class QuantityEntry(MenuWidget):
         self.input_var.trace_add("write", self._on_text_update)
         self.input_field.insert(tk.END, ui.fmt_qty(quantity))
 
+        self.set_unit_constraint(unit_constraint)
+
     def _attempt_conversion(self) -> pint.Quantity[Any] | None:
         unit_str = self.conversion_selector.get()
         try:
             unit = units.unit_reg.parse_units(unit_str)
+
+            try:
+                # validate that this is an accepted unit
+                virtual_pantry.into_measure_type_id(unit)
+            except ValueError as e:
+                raise ValueError(f"unsupported unit: {unit}")
+
             qty = self.get_quantity()
             if qty.u != unit:
                 return qty.to(unit)
@@ -463,7 +473,15 @@ class QuantityEntry(MenuWidget):
     def set_unit_constraint(self, new_unit_constraint: pint.Unit | None):
         self._unit_constraint = new_unit_constraint
 
-        # TODO: Update the list of convertable to units
+        self._unit_constraint = new_unit_constraint
+        if new_unit_constraint is None:
+            self._acceptable_units = tuple(self.mt_backend.valid_units)
+        else:
+            self._acceptable_units = tuple(
+                mt for mt in self.mt_backend.valid_units
+                if mt.pint_unit.is_compatible_with(new_unit_constraint)
+            )
+        self.conversion_selector.config(values=tuple(mt.name for mt in self._acceptable_units))
 
         # refresh error display based on new unit_constraint
         self._on_text_update()
@@ -491,6 +509,13 @@ class QuantityEntry(MenuWidget):
         """Raises an exception on invalid input"""
         text = self.get_text().strip() or "0" # interpret empty input as zero?
         parsed = units.interpret_quantity(text, self._unit_constraint)
+
+        try:
+            # validate that this is an accepted unit
+            virtual_pantry.into_measure_type_id(parsed.u)
+        except ValueError as e:
+            raise ValueError(f"Unsupported unit: {parsed.u}")
+
         return parsed
 
     def _on_text_update(self, *_):

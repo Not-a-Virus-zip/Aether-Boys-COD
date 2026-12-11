@@ -23,7 +23,8 @@ class VirtualPantry:
     """Constructs and controls the virtual pantry UI"""
     name: str = "Virtual Pantry"
     receive_updates_for = DataUpdate.VirtualPantry | DataUpdate.Ingredients
-    
+
+    mt_backend: units.MeasureTypeBackend
     pantry_backend: vp_backend.VirtualPantry
     ing_backend: il_backend.IngredientList
     frame: ttk.Frame
@@ -35,6 +36,7 @@ class VirtualPantry:
     open_editors: em.OpenEditors[VPantryEditMenu]
 
     def __init__(self, parent: ttk.Notebook, backend: ui.Backend):
+        self.mt_backend = backend.measure_types
         self.pantry_backend = backend.pantry
         self.ing_backend = backend.ingredients
         self.frame = ttk.Frame(parent, name="virtual pantry", padding=20)
@@ -188,7 +190,7 @@ class VPantryEditMenu(em.EditMenu):
     def __init__(self, pantry: VirtualPantry, container: tk.Toplevel, ingredient: ExistingIngredient, qty: pint.Quantity) -> None:
         super().__init__(container)
         self.ingredient_name = self.insert("Ingredient", em.Display(self.frame, ingredient.name))
-        self.amount          = self.insert("Quantity", em.QuantityEntry(self.frame, qty, ingredient.measurement_type.pint_unit))
+        self.amount          = self.insert("Quantity", em.QuantityEntry(self.frame, qty, ingredient.measurement_type.pint_unit, pantry.mt_backend))
         self.cancel_button, self.save_button = self.finish_construction(["Cancel", 1, "Save Changes"])
         self.cancel_button.configure(command=container.destroy)
         self.save_button.configure(command=self.save_and_close)
@@ -223,7 +225,7 @@ class VPantryAddMenu(em.EditMenuWithSearcher):
         super().__init__(container)
 
         self.ingredient_name = self.insert_searcher("Ingredient", em.ClosedDbSearchOptions(self.frame, "Ingredients", "Missing Ingredient", self._search, lambda i: i.name, selection_callback=self._on_ingredient_change))
-        self.amount          = self.insert("Quantity", em.QuantityEntry(self.frame, 0 * units.unit_reg.dimensionless, None))
+        self.amount          = self.insert("Quantity", em.QuantityEntry(self.frame, 0 * units.unit_reg.dimensionless, None, pantry.mt_backend))
         self.cancel_button, self.save_button = self.finish_construction(["Cancel", 1, "Save Changes"])
         self.cancel_button.configure(command=container.destroy)
         self.save_button.configure(command=self.save_and_close)

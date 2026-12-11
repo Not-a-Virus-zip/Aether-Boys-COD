@@ -1,4 +1,5 @@
 from __future__ import annotations
+import itertools
 import pint
 from dataclasses import dataclass, field
 from ..database.database_logic import MeasureTypeQuery as mtq
@@ -51,10 +52,49 @@ class MeasureType:
 
         existing.type_check_self(self)
 
+def to_measure_type(measure_type_from_database: tuple):
+    measureID, name, abbrev, dimension = measure_type_from_database
+    return MeasureType(int(measureID), str(name))
 
-class MeasureTypeTools:
+class MeasureTypeBackend:
+    all_dimensions: list[str]
+    valid_units: list[MeasureType]
+
+    def __init__(self) -> None:
+        self.all_dimensions = mtq.get_all_dimensions()
+        self.valid_units = order_units_sensibly(list(map(to_measure_type, mtq.run_select())))
+
     def get_dimension(self, measure_name: str) -> tuple[MeasureType,...]:
         return tuple(
             MeasureType(mt_id, mt_name) for mt_name, mt_id 
             in mtq.get_dimension(measure_name)
         )
+
+def order_units_sensibly(input_units: list[MeasureType]) -> list[MeasureType]:
+    def sortable_dimensionality(mt: MeasureType) -> tuple[tuple[str, int], ...]:
+        return tuple(sorted((a, int(b.real)) for a, b in mt.pint_unit.dimensionality.items()))
+    
+    def system_key(mt: MeasureType)-> tuple[tuple[tuple[str, int], ...], tuple[str, ...]]:
+        sample_qty = 1 * mt.pint_unit
+        return (
+            sortable_dimensionality(mt), # Should ensure (more or less) that units in the same group are compatible
+            tuple(sorted(map(str, sample_qty.to_unprefixed().u.systems))),
+        )
+    
+    sorted_by_system = sorted(input_units, key=system_key)
+    units_sorted_by_system = (
+        sorted(
+        ((system, list(mts)) for system, mts in 
+            itertools.groupby(
+            sorted_by_system,
+            key=system_key)
+        ),
+        key=lambda t: t[0])
+    )
+    
+    ordered_units = []
+    for _, measuretypes in units_sorted_by_system:
+        measures = sorted(measuretypes, key=lambda u: 1*u.pint_unit)
+        ordered_units.extend(measures)
+    
+    return ordered_units
