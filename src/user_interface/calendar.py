@@ -10,6 +10,7 @@ import enum
 from dataclasses import InitVar, dataclass, field
 from tkinter import font
 from tkinter import messagebox
+from typing import Sequence
 
 from . import (
     edit_menu as em,
@@ -77,20 +78,8 @@ class Calendar:
             label.grid(row=0, column=i, sticky="ew")
         
         def make_frame(column, row):
-            frame = ttk.Frame(cal_frame, name=f"calendar_panel_{column}x{row}", relief=tk.GROOVE, padding=2, style="CalendarPanel.TFrame")
-
-            # Fixes a visual bug where the panels shift slightly whenever the text on buttons updates 
-            frame.grid_propagate(False)
-
-            frame.columnconfigure(1, weight=1)
-            frame.rowconfigure(1, weight=1)
-            frame.grid(row=row, column=column, sticky="news")
-            num_lbl = ttk.Label(frame, anchor="nw", style="CalendarDayLabel.TLabel")
-            num_lbl.grid(row=0, column=0)
-            event_panel = ttk.Frame(frame, padding=2, style="CalendarEventFrame.TFrame")
-            event_panel.grid(row=1, column=0, columnspan=2, sticky="nsew")
-            event_panel.columnconfigure(0, weight=1)
-            return CalendarPanel(self, frame, num_lbl, event_panel, [], 0)
+            
+            return CalendarPanel(self, cal_frame, column, row)
         
         self.day_frames = [
             make_frame(column, row+1)
@@ -264,20 +253,9 @@ class Calendar:
             # after we finish with the days in the current month, we still need to clear the remaining frames
             it.chain(self.cal.itermonthdays(year, month), it.repeat(0))
         ):
-            panel.current_day = day_n
-            if day_n == 0:
-                panel.frame.state(("disabled",))
-                panel.number_label.grid_remove()
-                panel.event_frame.grid_remove()
-            else:
-                panel.frame.state(("!disabled",))
+            panel.set_day(day_n)
+            if day_n != 0:
                 days.append(panel)
-                panel.number_label.config(text=str(day_n))
-                panel.number_label.grid()
-                panel.event_frame.grid()
-                for ev in panel.events:
-                    ev.destroy()
-                panel.events.clear()
         
         events = self.backend.event.get_simple_event(*month_span(self.visible_date))
         for event in events:
@@ -287,9 +265,8 @@ class Calendar:
                 # bad db info?
                 print(f"IndexError: {e}") # TODO: Logging
                 continue
-            event_disp = EventDisplay(event, self.backend, self, tgt_panel.event_frame)
-            event_disp.button.grid(row=len(tgt_panel.events), column=0, sticky="ew")
-            tgt_panel.events.append(event_disp)
+            
+            tgt_panel.add_event(event)
         
         self.current_today_panel.set_state(today=False)
         today = dt.date.today()
@@ -297,20 +274,75 @@ class Calendar:
             self.current_today_panel = days[today.day-1]
             self.current_today_panel.set_state(today=True)
 
-@dataclass
 class CalendarPanel:
     cal: Calendar
     frame: ttk.Frame
     number_label: ttk.Label
     event_frame: ttk.Frame
-    events: list[EventDisplay]
+    clipping_frame: ttk.Frame
+    event_canvas: tk.Canvas
+    canvas_scrollbar: ttk.Scrollbar
     current_day: int
+    _events: list[EventDisplay]
+    _using_canvas: bool
+    _scrollregion: tuple[float, float, float, float]
 
-    def __post_init__(self):
-        for w in self.frame, self.number_label, self.event_frame:
+    def __init__(self, calendar: Calendar, cal_frame: ttk.Frame, column: int, row: int):
+        self.cal = calendar
+        self.frame = ttk.Frame(cal_frame, name=f"calendar_panel_{column}x{row}", relief=tk.GROOVE, padding=2, style="CalendarPanel.TFrame")
+        
+        # Fixes a visual bug where the panels shift slightly whenever the text on buttons updates 
+        self.frame.grid_propagate(False)
+        
+        self.frame.columnconfigure(1, weight=1)
+        self.frame.rowconfigure(1, weight=1)
+        self.frame.grid(row=row, column=column, sticky="news")
+        self.number_label = ttk.Label(self.frame, anchor="nw", style="CalendarDayLabel.TLabel")
+        self.number_label.grid(row=0, column=0)
+        self.clipping_frame = ttk.Frame(self.frame, style="CalendarEventFrame.TFrame")
+        self.clipping_frame.grid(row=1, column=0, columnspan=2, sticky="nsew")
+        self.clipping_frame.rowconfigure(0, weight=1)
+        self.clipping_frame.columnconfigure(0, weight=1)
+        self.event_canvas = tk.Canvas(self.clipping_frame, borderwidth=0, highlightthickness=0)
+        self.event_canvas.bind("<MouseWheel>", self._on_scroll)
+        self.canvas_scrollbar = ttk.Scrollbar(self.clipping_frame)
+        self.event_canvas.config(yscrollcommand=self.canvas_scrollbar.set)
+        self.canvas_scrollbar.config(command=self.event_canvas.yview)
+        self.canvas_scrollbar.grid(row=0, column=1, sticky="ns")
+        self.event_frame = ttk.Frame(self.clipping_frame, padding=2, style="CalendarEventFrame.TFrame")
+        self.event_frame.bind("<MouseWheel>", self._on_scroll)
+        
+        self.event_frame.grid(row=0, column=0, sticky="nsew")
+        self.event_frame.columnconfigure(0, weight=1)
+        self.event_canvas.grid(row=0, column=0, sticky="nsew")
+        self.event_canvas.bind("<Configure>", self._on_canvas_resize)
+        self._set_use_canvas(False)
+
+        self._events = []
+        self.scrollbar = ttk.Scrollbar(self.frame)
+        for w in self.frame, self.number_label, self.event_frame, self.event_canvas:
             w.bind("<Button-1>", self._on_click)
             w.bind("<Double-Button-1>", self._on_double_click)
 
+    def _set_scrollregion(self, scrollregion: tuple[float, float, float, float]):
+        """X1, Y1, X2, Y2"""
+        self._scrollregion = scrollregion
+        self.event_canvas.config(scrollregion=scrollregion)
+
+    def set_state(self, **kwargs: bool):
+        statespec = tuple(it.starmap(custom_state, kwargs.items()))
+        self.frame.state(statespec)
+        self.number_label.state(statespec)
+        self.event_frame.state(statespec)
+        for event in self._events:
+            event.button.state(statespec)
+
+    def _on_scroll(self, event: tk.Event):
+        if self._using_canvas:
+            x1, y1, x2, y2 = self._scrollregion
+            scroll_amount = -event.delta / (y2-y1)
+            self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
+    
     def _on_click(self, event: tk.Event):
         if self.frame.instate(("!disabled",)):
             self.cal.set_selected_panel(
@@ -324,13 +356,57 @@ class CalendarPanel:
             self.cal.set_selected_panel(self)
             self.cal.press_add_button()
 
-    def set_state(self, **kwargs: bool):
-        statespec = tuple(it.starmap(custom_state, kwargs.items()))
-        self.frame.state(statespec)
-        self.number_label.state(statespec)
-        self.event_frame.state(statespec)
-        for event in self.events:
-            event.button.state(statespec)
+    def _on_canvas_resize(self, event: tk.Event):
+        if self._using_canvas:
+            self.event_canvas.itemconfig("w", width=event.width)
+            self.recompute_scrollregion()
+
+    def recompute_scrollregion(self):
+        bbox = self.event_frame.bbox(0, 0, 1, len(self._events))
+        assert bbox is not None
+        x, y, w, h = bbox
+        self._set_scrollregion((0, 0, w, h+4)) # Add 4 to account for the padding on self.event_frame
+
+    def _set_use_canvas(self, use_canvas: bool):
+        self._using_canvas = use_canvas
+        if use_canvas:
+            self.event_frame.grid_remove()
+            self.event_canvas.grid()
+            self.canvas_scrollbar.grid()
+            self.event_canvas.delete(*self.event_canvas.find_withtag("w"))
+            self.event_canvas.create_window(0, 0, anchor="nw", window=self.event_frame, width=self.event_canvas.winfo_width(), height=4000, tags=["w"])
+            self.recompute_scrollregion()
+        else:
+            self.event_canvas.grid_remove()
+            self.canvas_scrollbar.grid_remove()
+            self.event_frame.grid()
+
+    def clear_events(self):
+        for ev in self._events:
+            ev.destroy()
+        self._events.clear()
+        self._set_use_canvas(False)
+
+    def add_event(self, event):
+        event_disp = EventDisplay(event, self.cal.backend, self.cal, self.event_frame)
+        event_disp.button.grid(row=len(self._events), column=0, sticky="ew")
+        event_disp.button.bind("<MouseWheel>", self._on_scroll)
+        self._events.append(event_disp)
+        self._set_use_canvas(len(self._events) > 2)
+
+    def set_day(self, day_n):
+        self.current_day = day_n
+        if day_n == 0:
+            self.frame.state(("disabled",))
+            self.clipping_frame.grid_remove()
+            self.number_label.grid_remove()
+            self.event_frame.grid_remove()
+        else:
+            self.frame.state(("!disabled",))
+            self.number_label.config(text=str(day_n))
+            self.number_label.grid()
+            self.clear_events()
+
 
 @dataclass
 class EventDisplay:
