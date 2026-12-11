@@ -76,6 +76,14 @@ class VirtualPantry:
             contents.append((ingr, quantity))
         return contents
 
+    def delete_many_vpantry_entries(self, ingredient_ids: list[int]):
+        """Deletes many ingredients from the VP, no restrictions"""
+        try:
+            for id in ingredient_ids:
+                db.VirtualPantryQuery.run_delete(id)
+        finally:
+            self.broadcast_changes_to_ui()
+
     def delete_vpantry_entry(self, ingredient_id: int):
         """Deletes an ingredient from the VP, no restrictions"""
         db.VirtualPantryQuery.run_delete(ingredient_id)
