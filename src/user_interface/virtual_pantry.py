@@ -17,6 +17,7 @@ from ..backend import (
 )
 from ..backend.ingredient_list import ExistingIngredient
 from ..update_flags import DataUpdate
+from ..errors import DuplicateKeyError
 
 class VirtualPantry:
     """Constructs and controls the virtual pantry UI"""
@@ -242,5 +243,13 @@ class VPantryAddMenu(em.EditMenuWithSearcher):
         new_quantity = self.amount.elem.get_quantity()
         ingredient = self.ingredient_name.elem.get_selection()
         assert ingredient is not None
-        self.pantry.pantry_backend.add_vpantry_entry(ingredient, new_quantity)
+        try:
+            self.pantry.pantry_backend.add_vpantry_entry(ingredient, new_quantity)
+        except DuplicateKeyError as e:
+            messagebox.showerror(
+                'Error: duplicate Ingredient',
+                f'\'{ingredient.name}\' is already in your virtual pantry.',
+                detail='To change the amount, edit the existing entry instead.',
+                parent=self.frame
+            )
         self.container.destroy()

@@ -13,3 +13,7 @@ class IngredientInUseError(DatabaseErrors):
 class QueryInvalidFK(DatabaseErrors):
     def __str__(self):
         return 'Foreign key not found!!'
+
+class DuplicateKeyError(DatabaseErrors):
+    def __str__(self):
+        return 'Key is already in database!'
