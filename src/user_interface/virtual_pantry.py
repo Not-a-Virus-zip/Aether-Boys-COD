@@ -92,6 +92,9 @@ class VirtualPantry:
         for i, (ingr, qty) in enumerate(self.pantry_contents):
             self.pantry_display.treeview.insert("", "end", id=i, text="", values=[ingr.name, ui.fmt_qty(qty)], tags=["vp"])
 
+        if not self.pantry_contents:
+            self.pantry_display.treeview.insert("", "end", id=0, text="", values=["... No Ingredients in Virtual Pantry ...", ""], tags=["vp"])
+
     def _on_selection_change(self, tv: tk.Event) -> object:
         num_selected = self.get_num_selected()
         self.delete_button.config(state=tk.NORMAL if num_selected > 0 else tk.DISABLED)
