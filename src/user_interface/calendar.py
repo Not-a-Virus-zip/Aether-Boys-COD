@@ -391,6 +391,7 @@ class CalendarPanel:
         event_disp = EventDisplay(event, self.cal.backend, self.cal, self.event_frame)
         event_disp.button.grid(row=len(self._events), column=0, sticky="ew")
         event_disp.button.bind("<MouseWheel>", self._on_scroll)
+        event_disp.button.state(self.event_frame.state())
         self._events.append(event_disp)
         self._set_use_canvas(len(self._events) > 2)
 
