@@ -213,7 +213,12 @@ class IngredientEditMenu(em.EditMenuWithSearcher):
         try:
             new_msmnt = vp_backend.into_measure_type(new_msmnt)
         except ValueError:
-            print("Unknown Ingredient") # TODO: Proper error messages
+            messagebox.showerror(
+                'Error: Invalid Measure Type',
+                f'"{new_msmnt}" is not a valid measure type.',
+                detail='Please select a valid measure type from the list.',
+                parent=self.frame
+            )
             return
         if self.ingredient is None:
             self.ingr_list.backend.create_ingredient(new_name, new_tag, new_msmnt.id)
