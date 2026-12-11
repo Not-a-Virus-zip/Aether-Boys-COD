@@ -82,8 +82,7 @@ class VirtualPantry:
         self.launch_editor(*self.pantry_contents[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
-        if len(self.pantry_contents) > 0:
-            self.pantry_display.treeview.delete(*range(len(self.pantry_contents)))
+        self.pantry_display.delete_contents()
         self.pantry_contents = self.pantry_backend.load_virtual_pantry_contents()
         if column == "qty":
             self.pantry_contents.sort(key=lambda t: t[1].magnitude, reverse=not asc)

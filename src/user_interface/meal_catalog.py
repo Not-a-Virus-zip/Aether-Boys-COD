@@ -83,8 +83,7 @@ class MealCatalog:
         self.launch_editor(self.catalog_contents[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
-        if len(self.catalog_contents) > 0:
-            self.meal_display.treeview.delete(*range(len(self.catalog_contents)))
+        self.meal_display.delete_contents()
         self.catalog_contents = self.backend.meals.get_simple_meals(column, asc)
         for i, meal in enumerate(self.catalog_contents):
             self.meal_display.treeview.insert("", "end", id=i, text="", values=[meal.name, meal.tag, meal.description], tags=["mc"])
@@ -412,7 +411,7 @@ class IngrCurrentPanel:
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
         if self.display_len > 0:
-            self.ingr_quantities.delete(*range(self.display_len))
+            self.ingr_quantities.delete(*self.ingr_quantities.get_children())
 
         # was there an item already selected?
         selected_ingr = (
@@ -510,8 +509,7 @@ class IngrAddPanel:
     def _autosorter_command(self, query: str, column: str, asc: bool):
         new_list = self.ing_backend.load_ingredient_list("name", query, sort_mode=column, asc=asc)
         new_list = list(filter(self.other_panel.is_ingr_not_in_meal, new_list))
-        if len(self.displayed_ingrs) > 0:
-            self.ingr_display.delete(*range(len(self.displayed_ingrs)))
+        self.ingr_display.delete(*self.ingr_display.get_children())
         self.displayed_ingrs = new_list
         for i, ingr in enumerate(self.displayed_ingrs):
             self.ingr_display.insert("", "end", id=i, text="", values=[ingr.name, ingr.tag, ingr.measurement_type.name], tags=["ni"])

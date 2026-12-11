@@ -80,8 +80,7 @@ class IngredientsList:
         self.launch_editor(self.ingr_list[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
-        if len(self.ingr_list) > 0:
-            self.ingr_display.treeview.delete(*range(len(self.ingr_list)))
+        self.ingr_display.delete_contents()
         self.ingr_list = self.backend.load_ingredient_list(sort_mode=column, asc=asc)
         for i, ingr in enumerate(self.ingr_list):
             self.ingr_display.treeview.insert("", "end", id=i, text="", values=[ingr.name, ingr.tag, ingr.measurement_type.name], tags=["il"])

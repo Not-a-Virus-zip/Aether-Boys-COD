@@ -31,6 +31,9 @@ class ScrollableTreeview:
         # FYI this is a method
         self.grid = self.frame.grid
 
+    def delete_contents(self):
+        self.treeview.delete(*self.treeview.get_children())
+
     def add_double_click_command(self, tag: str, command: Callable[[str], None]) -> str:
         return add_double_click_command(self.treeview, tag, command)
 

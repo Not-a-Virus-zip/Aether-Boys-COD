@@ -154,10 +154,8 @@ class CreateNewListUI:
         self.auto_sorter.refresh()
     
     def _autosorter_command(self, query: str, column: str, asc: bool):
+        self.shopping_list_disp.delete_contents()
         tv = self.shopping_list_disp.treeview
-        if self.display_len > 0:
-            tv.delete(*range(self.display_len))
-
         # was there an item already selected?
         selected_ingr = (
             self.ingr_list[self.editing_index]
