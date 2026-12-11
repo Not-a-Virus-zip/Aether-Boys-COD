@@ -151,8 +151,7 @@ class VirtualPantry:
             default=messagebox.CANCEL,
             parent=self.frame,
         ):
-            for ingr, _ in deletion_targets:
-                self.pantry_backend.delete_vpantry_entry(ingr.id)
+            self.pantry_backend.delete_many_vpantry_entries([ingr.id for ingr, _ in deletion_targets])
 
     def press_add_button(self):
         em.show_edit_menu(
