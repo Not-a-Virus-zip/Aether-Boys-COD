@@ -115,7 +115,7 @@ class UserInterface:
 
     def handle_update(self, update: DataUpdate):
         for interface in self.contents:
-            if update in interface.receive_updates_for:
+            if update & interface.receive_updates_for:
                 interface.handle_update(update)
 
 def make_buttons(put_in: tk.Misc, button_instructions: Iterable[tuple[str, Callable[[], None]] | str | int], button_weight: int | None = None) -> tuple[ttk.Frame, list[ttk.Button]]:

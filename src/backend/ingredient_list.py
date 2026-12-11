@@ -57,7 +57,7 @@ class IngredientList:
         self.app = app
 
     def broadcast_changes_to_ui(self):
-        self.app.handle_update(DataUpdate.VirtualPantry)
+        self.app.handle_update(DataUpdate.Ingredients)
 
     # API used by the UI code for the ingredient list screen
 
