@@ -5,6 +5,7 @@ from .database_tools import SelectDB, get_connection
 from ..errors import (
     QueryInvalidFK,
     DuplicateKeyError,
+    QueryDeleteError,
 )
 
 
@@ -130,6 +131,15 @@ class VirtualPantryQuery(SelectDB):
                 changed_ing)
         except sql.IntegrityError as e:
             print(f'There was an error updating the VirtualPantry for the shopping trip.')
+
+    @classmethod
+    def run_bulk_delete(cls, vpantry_ids: list[int]):
+        try:
+            with get_connection() as con:
+                cur = con.cursor()
+                cur.executemany(f'DELETE FROM {cls.delete_table_name} WHERE {cls.delete_id_name} = ?', [(vpantry_id,) for vpantry_id in vpantry_ids])
+        except sql.IntegrityError as e:
+            raise QueryDeleteError from e
 
     # Grabs only info needed for backend. No user facing values
     @staticmethod
