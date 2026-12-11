@@ -48,17 +48,24 @@ class VirtualPantry:
         self.app.handle_update(DataUpdate.VirtualPantry)
 
     def update_vpantry_entry(self, updated_ingr: il.ExistingIngredient, new_quant: pint.Quantity):
-        """Update the ingredient quantity stored in the virtual pantry, replacing the previous quantity (if one existed)"""
-        db.VirtualPantryQuery.run_update(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
+        """
+        Update the ingredient quantity stored in the virtual pantry, replacing the previous quantity, which must exist.
+        If new_quant = 0, removes the ingredient from the pantry instead.
+        """
+        if new_quant.magnitude <= 0.0:
+            db.VirtualPantryQuery.run_delete(updated_ingr.id)
+        else:
+            db.VirtualPantryQuery.run_update(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
         self.broadcast_changes_to_ui()
 
     def add_vpantry_entry(self, updated_ingr: il.ExistingIngredient, new_quant: pint.Quantity):
-        """Update the ingredient quantity stored in the virtual pantry, replacing the previous quantity (if one existed)"""
-        try:
-            db.VirtualPantryQuery.run_insert(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
-        except DuplicateKeyError as e:
-            raise DuplicateKeyError from e
-        self.broadcast_changes_to_ui()
+        """Add the ingredient quantity to the virtual pantry, if new_quantity > 0"""
+        if new_quant.magnitude > 0.0:
+            try:
+                db.VirtualPantryQuery.run_insert(updated_ingr.id, new_quant.magnitude, str(into_measure_type_id(new_quant.units)))
+            except DuplicateKeyError as e:
+                raise DuplicateKeyError from e
+            self.broadcast_changes_to_ui()
 
     def load_virtual_pantry_contents(self) -> list[tuple[il.ExistingIngredient, pint.Quantity]]:
         """Get the current contents of the virtual pantry"""
