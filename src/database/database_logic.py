@@ -333,6 +333,22 @@ class ShoppingListQuery():
             )
         return rows.fetchall()
 
+    @staticmethod
+    def run_meal_count(start_date: str, end_date: str) -> int:
+        with get_connection() as con:
+            cur = con.cursor()
+            row = cur.execute(
+                """
+                SELECT COUNT(e.mealID)
+                FROM Event AS e
+                WHERE e.date BETWEEN ? AND ?
+                """,
+            (start_date, end_date)
+            ).fetchone()
+
+            return row[0]
+
+
 
 # Deals with saved shopping lists for archival purposes
 class DetailedShopHistoryQuery(SelectDB):
