@@ -89,15 +89,13 @@ class ShoppingListGenerator:
     def get_needed_ingredients(self, start_date: date, end_date: date) -> ShoppingList:
         """Gets a list of ingredients in range of dates"""
         needed = (
-            (il.ExistingIngredient(name, '', u.MeasureType(measure_id, measure_name), ing_id), qty, meal_id) 
-            for meal_id, ing_id, name, qty, measure_id, measure_name
+            (il.ExistingIngredient(name, '', u.MeasureType(measure_id, measure_name), ing_id), qty) 
+            for ing_id, name, qty, measure_id, measure_name
             in shop_query.run_select_needed_ingredients(start_date.isoformat(), end_date.isoformat())
         )
         id_to_ingredient: dict[int, il.ExistingIngredient] = {}
         id_to_qty: dict[int, pint.Quantity] = {}
-        meals = set()
-        for ingr, qty, meal_id in needed:
-            meals.add(int(meal_id))
+        for ingr, qty in needed:
             id_to_ingredient[ingr.id] = ingr
             qty = qty * ingr.measurement_type.pint_unit
             if ingr.id in id_to_qty:
@@ -122,7 +120,7 @@ class ShoppingListGenerator:
             (id_to_ingredient[ing_id], qty)
             for ing_id, qty in id_to_qty.items()
         )
-        return ShoppingList(final_ingredient_list, len(meals), (start_date, end_date))
+        return ShoppingList(final_ingredient_list, self.get_meal_count(start_date, end_date), (start_date, end_date))
 
     def get_meal_count(self, start_date: date, end_date: date) -> int:
         return shop_query.run_meal_count(start_date.isoformat(), end_date.isoformat())

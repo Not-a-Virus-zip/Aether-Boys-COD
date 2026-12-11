@@ -317,8 +317,7 @@ class ShoppingListQuery():
             cur = con.cursor()
             rows = cur.execute(
                 """
-                SELECT e.mealID,
-                       mi.ingredientID,
+                SELECT mi.ingredientID,
                        i.name,
                        mi.qty,
                        mi.measureID,
