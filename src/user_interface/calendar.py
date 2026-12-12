@@ -341,8 +341,10 @@ class CalendarPanel:
         if self._using_canvas:
             x1, y1, x2, y2 = self._scrollregion
             scroll_amount = -event.delta / (y2-y1)
-            self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
-    
+            try:
+                self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
+            except tk.TclError:
+                pass
     def _on_click(self, event: tk.Event):
         if self.frame.instate(("!disabled",)):
             self.cal.set_selected_panel(
@@ -375,6 +377,7 @@ class CalendarPanel:
             self.canvas_scrollbar.grid()
             self.event_canvas.delete(*self.event_canvas.find_withtag("w"))
             self.event_canvas.create_window(0, 0, anchor="nw", window=self.event_frame, width=self.event_canvas.winfo_width(), height=4000, tags=["w"])
+            self.event_canvas.update_idletasks()
             self.recompute_scrollregion()
         else:
             self.event_canvas.grid_remove()
@@ -593,7 +596,6 @@ class EditEvent(em.EditMenuWithSearcher):
 
     def save_and_close(self):
         if not self.check_all_input_and_show_errors():
-            # TODO: Pop-up error?
             return
         new_meal = self.meal.elem.get_selection()
         assert new_meal is not None
@@ -606,4 +608,5 @@ class EditEvent(em.EditMenuWithSearcher):
             case None:
                 self.backend.event.create_event(Event(new_meal.id, new_dt))
         self.container.destroy()
+        print("Window should have been destroyed!")
     
