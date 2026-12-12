@@ -341,8 +341,10 @@ class CalendarPanel:
         if self._using_canvas:
             x1, y1, x2, y2 = self._scrollregion
             scroll_amount = -event.delta / (y2-y1)
-            self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
-    
+            try:
+                self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
+            except tk.TclError:
+                pass
     def _on_click(self, event: tk.Event):
         if self.frame.instate(("!disabled",)):
             self.cal.set_selected_panel(
@@ -606,4 +608,5 @@ class EditEvent(em.EditMenuWithSearcher):
             case None:
                 self.backend.event.create_event(Event(new_meal.id, new_dt))
         self.container.destroy()
+        print("Window should have been destroyed!")
     
