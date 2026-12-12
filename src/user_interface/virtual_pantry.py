@@ -31,6 +31,7 @@ class VirtualPantry:
     pantry_display: ScrollableTreeview
     auto_sorter: AutoSorter
     pantry_contents: list[tuple[ExistingIngredient, pint.Quantity]]
+    pantry_ingredient_ids: set[int]
     add_button: ttk.Button
     edit_button: ttk.Button
     open_editors: em.OpenEditors[VPantryEditMenu]
@@ -39,6 +40,7 @@ class VirtualPantry:
         self.mt_backend = backend.measure_types
         self.pantry_backend = backend.pantry
         self.ing_backend = backend.ingredients
+
         self.frame = ttk.Frame(parent, name="virtual pantry", padding=20)
         self.frame.columnconfigure(0, weight=1)
         self.frame.rowconfigure(0, weight=1)
@@ -52,6 +54,7 @@ class VirtualPantry:
         tv.column("qty", anchor="e")
 
         self.pantry_contents = []
+        self.pantry_ingredient_ids = set()
         self.handle_update(DataUpdate.Ingredients | DataUpdate.VirtualPantry)
         self.pantry_display.grid(row=0, column=0, sticky="news")
         self.frame.grid(row=0, column=0, sticky="news")
@@ -81,11 +84,14 @@ class VirtualPantry:
         self.auto_sorter.refresh()
 
     def _on_double_click(self, tgt_str: str):
-        self.launch_editor(*self.pantry_contents[int(tgt_str)])
+        if self.pantry_contents:
+            self.launch_editor(*self.pantry_contents[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
         self.pantry_display.delete_contents()
         self.pantry_contents = self.pantry_backend.load_virtual_pantry_contents()
+        self.pantry_ingredient_ids.clear()
+        self.pantry_ingredient_ids.update(ing.id for ing, _ in self.pantry_contents)
         if column == "qty":
             self.pantry_contents.sort(key=lambda t: t[1].magnitude, reverse=not asc)
         elif not asc:
@@ -102,12 +108,14 @@ class VirtualPantry:
         self.edit_button.config(state=tk.NORMAL if num_selected == 1 else tk.DISABLED)
 
     def get_num_selected(self) -> int:
-        return len(self.pantry_display.treeview.selection())
+        return min(len(self.pantry_display.treeview.selection()), len(self.pantry_contents))
 
     def get_selected(self) -> list[tuple[ExistingIngredient, pint.Quantity]]:
+        if not self.pantry_contents:
+            return []
         selection = self.pantry_display.treeview.selection()
         return [self.pantry_contents[int(n)] for n in selection]
-
+        
     def press_delete_button(self):
         deletion_targets = self.get_selected()
         if len(deletion_targets) == 1:
@@ -235,7 +243,8 @@ class VPantryAddMenu(em.EditMenuWithSearcher):
         self.last_search = []
 
     def _search(self, query: str) -> list[ExistingIngredient]:
-        return self.pantry.ing_backend.load_ingredient_list("name", query)
+        filter_set = self.pantry.pantry_ingredient_ids
+        return [ing for ing in self.pantry.ing_backend.load_ingredient_list("name", query) if ing.id not in filter_set]
 
     def _on_ingredient_change(self, ingr: ExistingIngredient | None) -> None:
         self.amount.elem.set_unit_constraint(None if ingr is None else ingr.measurement_type.pint_unit)
