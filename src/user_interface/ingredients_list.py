@@ -12,6 +12,7 @@ from .treeview_tools import ScrollableTreeview, AutoSorter
 from ..backend import (
     ingredient_list as il_backend,
     virtual_pantry as vp_backend,
+    units,
 )
 from ..backend.ingredient_list import ExistingIngredient
 from ..update_flags import DataUpdate
@@ -22,6 +23,8 @@ class IngredientsList:
     receive_updates_for = DataUpdate.Ingredients
 
     backend: il_backend.IngredientList
+    mt_backend: units.MeasureTypeBackend
+    vp_backend: vp_backend.VirtualPantry
 
     frame: ttk.Frame
     ingr_display: ScrollableTreeview
@@ -32,8 +35,10 @@ class IngredientsList:
     add_button: ttk.Button
     edit_button: ttk.Button
 
-    def __init__(self, parent: ttk.Notebook, ing_backend: il_backend.IngredientList):
-        self.backend = ing_backend
+    def __init__(self, parent: ttk.Notebook, backend: ui.Backend):
+        self.backend = backend.ingredients
+        self.mt_backend = backend.measure_types
+        self.vp_backend = backend.pantry
         self.frame = ingredients_frame = ttk.Frame(parent, name="ingredients", padding=20)
         self.ingr_display = ScrollableTreeview(ingredients_frame, columns=["name", "tag", "unit"], show="headings", selectmode=tk.BROWSE)
         self.auto_sorter = AutoSorter(self.ingr_display.treeview, self._autosorter_command)
@@ -222,5 +227,16 @@ class IngredientEditMenu(em.EditMenuWithSearcher):
         if self.ingredient is None:
             self.ingr_list.backend.create_ingredient(new_name, new_tag, new_msmnt.id)
         else:
+            if new_msmnt.id != self.ingredient.measurement_type and not self.ingr_list.mt_backend.same_dimension(self.ingredient.measurement_type.name, new_msmnt.name):
+                confirm = messagebox.askyesno(
+                    'Remove from pantry?',
+                    f'Changing this unit will remove "{self.ingredient.name}" from the virtual pantry.\n\nContinue?',
+                    icon='warning',
+                    parent=self.container,
+                )
+                if not confirm:
+                    return
+                else:
+                    self.ingr_list.vp_backend.delete_vpantry_entry(self.ingredient.id)
             self.ingr_list.backend.update_ingredient(self.ingredient.modify(name=new_name, tag=new_tag, measurement_type=new_msmnt))
         self.container.destroy()

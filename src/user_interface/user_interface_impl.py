@@ -102,7 +102,7 @@ class UserInterface:
             mc.MealCatalog(top_bar_menu, backend),
             cal.Calendar(top_bar_menu, backend),
             sl.ShoppingListGeneratorUI(top_bar_menu, backend),
-            il.IngredientsList(top_bar_menu, backend.ingredients),
+            il.IngredientsList(top_bar_menu, backend),
             DummyInterface("Settings", ttk.Frame(top_bar_menu, name="settings")),
         )
 

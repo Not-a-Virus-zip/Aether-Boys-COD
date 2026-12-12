@@ -70,6 +70,12 @@ class MeasureTypeBackend:
             in mtq.get_dimension(measure_name)
         )
 
+    def same_dimension(self, base_name: str, target_name: str) -> bool:
+        if mtq.get_dimension(base_name) == mtq.get_dimension(target_name):
+            return True
+        else:
+            return False
+
 def order_units_sensibly(input_units: list[MeasureType]) -> list[MeasureType]:
     def sortable_dimensionality(mt: MeasureType) -> tuple[tuple[str, int], ...]:
         return tuple(sorted((a, int(b.real)) for a, b in mt.pint_unit.dimensionality.items()))
