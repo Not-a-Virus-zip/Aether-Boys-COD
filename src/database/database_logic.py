@@ -271,6 +271,20 @@ class MealIngredientsQuery():
                 [(meal_id, ing_id, qty, measure_id) for ing_id, (qty, measure_id) in ingredients.items()]
             )
 
+    @staticmethod
+    def run_shared_ingredient(ingredient_id: int) -> int:
+        """Gets the number of meals that have this ingredient"""
+        with get_connection() as con:
+            cur = con.cursor()
+            row = cur.execute(
+                """
+                SELECT COUNT(mealID)
+                FROM MealIngredient
+                WHERE ingredientID = ?
+                """,
+                (ingredient_id,))
+            return row.fetchone()[0]
+
 
 class EventQuery(SelectDB):
     select_query = 'SELECT e.eventID, e.date, e.time, m.mealID, m.name ' \
