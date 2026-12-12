@@ -136,3 +136,6 @@ class MealCatalog:
         db.DetailedMealQuery.run_delete(meal_id)
         self.broadcast_changes_to_ui()
 
+    def count_meals_from_ingredients(self, ingredient_id: int) -> int:
+        return db.MealIngredientsQuery.run_shared_ingredient(ingredient_id)
+

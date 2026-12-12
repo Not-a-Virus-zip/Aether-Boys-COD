@@ -13,6 +13,7 @@ from ..backend import (
     ingredient_list as il_backend,
     virtual_pantry as vp_backend,
     units,
+    meal_catalog as mc_backend,
 )
 from ..backend.ingredient_list import ExistingIngredient
 from ..update_flags import DataUpdate
@@ -25,6 +26,7 @@ class IngredientsList:
     backend: il_backend.IngredientList
     mt_backend: units.MeasureTypeBackend
     vp_backend: vp_backend.VirtualPantry
+    mc_backend: mc_backend.MealCatalog
 
     frame: ttk.Frame
     ingr_display: ScrollableTreeview
@@ -39,6 +41,7 @@ class IngredientsList:
         self.backend = backend.ingredients
         self.mt_backend = backend.measure_types
         self.vp_backend = backend.pantry
+        self.mc_backend = backend.meals
         self.frame = ingredients_frame = ttk.Frame(parent, name="ingredients", padding=20)
         self.ingr_display = ScrollableTreeview(ingredients_frame, columns=["name", "tag", "unit"], show="headings", selectmode=tk.BROWSE)
         self.auto_sorter = AutoSorter(self.ingr_display.treeview, self._autosorter_command)
@@ -236,7 +239,7 @@ class IngredientEditMenu(em.EditMenuWithSearcher):
             if new_msmnt.id != self.ingredient.measurement_type and not self.ingr_list.mt_backend.same_dimension(self.ingredient.measurement_type.name, new_msmnt.name):
                 confirm = messagebox.askyesno(
                     'Remove from pantry?',
-                    f'Changing this unit will remove "{self.ingredient.name}" from the virtual pantry.\n\nContinue?',
+                    f'Changing this unit will remove "{self.ingredient.name}" from your pantry and {self.ingr_list.mc_backend.count_meals_from_ingredients(self.ingredient.id)} meals.\n\nContinue?',
                     icon='warning',
                     parent=self.container,
                 )
