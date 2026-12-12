@@ -84,7 +84,8 @@ class VirtualPantry:
         self.auto_sorter.refresh()
 
     def _on_double_click(self, tgt_str: str):
-        self.launch_editor(*self.pantry_contents[int(tgt_str)])
+        if self.pantry_contents:
+            self.launch_editor(*self.pantry_contents[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
         self.pantry_display.delete_contents()
@@ -107,12 +108,14 @@ class VirtualPantry:
         self.edit_button.config(state=tk.NORMAL if num_selected == 1 else tk.DISABLED)
 
     def get_num_selected(self) -> int:
-        return len(self.pantry_display.treeview.selection())
+        return min(len(self.pantry_display.treeview.selection()), len(self.pantry_contents))
 
     def get_selected(self) -> list[tuple[ExistingIngredient, pint.Quantity]]:
+        if not self.pantry_contents:
+            return []
         selection = self.pantry_display.treeview.selection()
         return [self.pantry_contents[int(n)] for n in selection]
-
+        
     def press_delete_button(self):
         deletion_targets = self.get_selected()
         if len(deletion_targets) == 1:

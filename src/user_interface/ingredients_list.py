@@ -77,13 +77,17 @@ class IngredientsList:
         self.ingr_display.add_double_click_command("il", self._on_double_click)
         
     def _on_double_click(self, tgt_str: str):
-        self.launch_editor(self.ingr_list[int(tgt_str)])
+        if self.ingr_list:
+            self.launch_editor(self.ingr_list[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
         self.ingr_display.delete_contents()
         self.ingr_list = self.backend.load_ingredient_list(sort_mode=column, asc=asc)
         for i, ingr in enumerate(self.ingr_list):
             self.ingr_display.treeview.insert("", "end", id=i, text="", values=[ingr.name, ingr.tag, ingr.measurement_type.name], tags=["il"])
+
+        if not self.ingr_list:
+            self.ingr_display.treeview.insert("", "end", id=0, text="", values=["... No Ingredients ...", "", ""], tags=["il"])
 
     def handle_update(self, update: DataUpdate):
         self.auto_sorter.refresh()
@@ -94,9 +98,11 @@ class IngredientsList:
         self.delete_button.config(state=new_state)
 
     def is_one_ingr_selected(self) -> bool:
-        return len(self.ingr_display.treeview.selection()) == 1
+        return bool(self.ingr_list) and len(self.ingr_display.treeview.selection()) == 1
 
     def get_selected(self) -> ExistingIngredient | None:
+        if not self.ingr_list:
+            return None
         selection = self.ingr_display.treeview.selection()
         if len(selection) == 1:
             return self.ingr_list[int(selection[0])]

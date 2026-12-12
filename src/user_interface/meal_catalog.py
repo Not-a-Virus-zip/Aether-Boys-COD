@@ -15,6 +15,7 @@ from . import (
 from ..backend import (
     meal_catalog as mc_backend,
     ingredient_list as il_backend,
+    virtual_pantry as vp_backend,
     units,
 )
 
@@ -80,13 +81,17 @@ class MealCatalog:
         self.meal_display.add_double_click_command("mc", self._on_double_click)
 
     def _on_double_click(self, tgt_str: str):
-        self.launch_editor(self.catalog_contents[int(tgt_str)])
+        if self.catalog_contents:
+            self.launch_editor(self.catalog_contents[int(tgt_str)])
 
     def _autosorter_command(self, query: str, column: str, asc: bool):
         self.meal_display.delete_contents()
         self.catalog_contents = self.backend.meals.get_simple_meals(column, asc)
         for i, meal in enumerate(self.catalog_contents):
             self.meal_display.treeview.insert("", "end", id=i, text="", values=[meal.name, meal.tag, meal.description], tags=["mc"])
+
+        if not self.catalog_contents:
+            self.meal_display.treeview.insert("", "end", id=0, text="", values=["... No Meals ...", "", ""], tags=["mc"])
 
     def handle_update(self, update: DataUpdate):
         self.auto_sorter.refresh()
@@ -97,12 +102,14 @@ class MealCatalog:
         self.delete_button.config(state=new_state)
     
     def get_num_selected(self) -> int:
-        return len(self.meal_display.treeview.selection())
+        return min(len(self.catalog_contents), len(self.meal_display.treeview.selection()))
         
     def is_meal_selected(self) -> bool:
-        return len(self.meal_display.treeview.selection()) != 0
+        return bool(self.catalog_contents) and len(self.meal_display.treeview.selection()) != 0
         
     def get_selected(self) -> mc_backend.ExistingSimpleMeal | None:
+        if not self.catalog_contents:
+            return None
         selection = self.meal_display.treeview.selection()
         return None if len(selection) == 0 else self.catalog_contents[int(selection[0])]
 
@@ -217,7 +224,6 @@ class MealEditMenu(em.EditMenu):
 
     def save_and_close(self):
         if not self.check_all_input_and_show_errors():
-            # TODO: Pop-up error?
             return
         
         match self.collect_changes_into_meal():
@@ -371,6 +377,7 @@ class IngrCurrentPanel:
             return
         try:
             new_qty = units.interpret_quantity(current_text, active_ingr.measurement_type.pint_unit)
+            vp_backend.into_measure_type_id(new_qty.u)
         except Exception as e:
             set_mode_error(str(e))
             return
