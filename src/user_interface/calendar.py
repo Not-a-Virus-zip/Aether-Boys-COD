@@ -609,5 +609,4 @@ class EditEvent(em.EditMenuWithSearcher):
             case None:
                 self.backend.event.create_event(Event(new_meal.id, new_dt))
         self.container.destroy()
-        print("Window should have been destroyed!")
-    
+
