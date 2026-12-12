@@ -375,6 +375,7 @@ class CalendarPanel:
             self.canvas_scrollbar.grid()
             self.event_canvas.delete(*self.event_canvas.find_withtag("w"))
             self.event_canvas.create_window(0, 0, anchor="nw", window=self.event_frame, width=self.event_canvas.winfo_width(), height=4000, tags=["w"])
+            self.event_canvas.update_idletasks()
             self.recompute_scrollregion()
         else:
             self.event_canvas.grid_remove()
@@ -593,7 +594,6 @@ class EditEvent(em.EditMenuWithSearcher):
 
     def save_and_close(self):
         if not self.check_all_input_and_show_errors():
-            # TODO: Pop-up error?
             return
         new_meal = self.meal.elem.get_selection()
         assert new_meal is not None
