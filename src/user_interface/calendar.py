@@ -342,6 +342,7 @@ class CalendarPanel:
             x1, y1, x2, y2 = self._scrollregion
             scroll_amount = -event.delta / (y2-y1)
             try:
+                 # If this call raises an exception, scrolling might break, but otherwise, everything should be fine
                 self.event_canvas.yview_scroll(scroll_amount, "units") # type: ignore (Explanation: The type annotation for Canvas.yview_scroll incorrectly asks for an int instead of a float)
             except tk.TclError:
                 pass
@@ -548,7 +549,7 @@ class RepeatOptions(enum.Enum):
     UntilStopDate = "Until stopping date"
 
 class EditEvent(em.EditMenuWithSearcher):
-    def __init__(self, container: tk.Misc, cal: Calendar, backend: ui.Backend, event: ExistingEvent | None = None) -> None:
+    def __init__(self, container: tk.Toplevel, cal: Calendar, backend: ui.Backend, event: ExistingEvent | None = None) -> None:
         super().__init__(container)
         if event is not None:
             initial_meal = backend.meals.get_simple_meal(event.meal_id) if event is not None else None
