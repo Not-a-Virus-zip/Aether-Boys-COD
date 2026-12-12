@@ -111,7 +111,6 @@ class VirtualPantryQuery(SelectDB):
                             'SET qtyHave = ?, measureID = ? ' \
                             'WHERE ingredientID = ?;',
                             (qty, measure_id, ingredient_id))
-                print(f"Adding {ingredient_id} {qty} {measure_id}")
         except sql.IntegrityError as e:
             print(f'{e}: There was an invalid ID given for measure {measure_id!r}. Please check!')
 

@@ -62,7 +62,6 @@ class ShopHistoryManager:
             history = shistory_query.run_select(group_by=True,filter_value=(start_date.isoformat(), end_date.isoformat()), filter_column='date')
         else:
             history = shistory_query.run_select(group_by=True)  # Group by is used to give the number of items bought
-        print(f"{history=}")
         return tuple(SimpleTrip(int(id), (date.fromisoformat(start), date.fromisoformat(end)), int(num_bought)) for id, _, start, end, num_bought in history)
 
 def excercise_detailed_shop_history():
